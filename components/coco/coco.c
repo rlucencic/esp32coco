@@ -441,6 +441,9 @@ bool coco_init(const coco_config_t *config)
     cas_reset();
     coco_reset();
     s_dbg.name = coco3 ? "Tandy Color Computer 3" : "Tandy Color Computer 2";
+    /* The Hitachi 6309: its name and its registers (E, F, V, MD) */
+    s_dbg_cpus[0].name = cfg.h6309 ? "6309" : "6809";
+    s_dbg_cpus[0].arch = cfg.h6309 ? &emudbg_arch_6309 : &emudbg_arch_6809;
     emudbg_set_machine(&s_dbg);
     COCO_LOG("%s, %s, %lu KB%s", coco3 ? "CoCo 3" : "CoCo 2", cfg.h6309 ? "6309" : "6809",
              (unsigned long)cfg.ram_kb, cfg.disk_rom ? ", Disk BASIC" : "");
