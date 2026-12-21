@@ -283,6 +283,9 @@ void sound_get_state(coco_chips_t *chips);  /* (the web page's status) */
 
 extern const uint8_t *cart_rom;         /* NULL: no ROM cartridge */
 extern uint32_t cart_size;
+extern bool cart_banked;                /* a banked Program Pak */
+const uint8_t *cart_window(uint32_t offset);
+void cart_scs_write(uint16_t a, uint8_t v);
 void cart_reset(void);
 void cart_line(void);                   /* the CART line, once a line */
 

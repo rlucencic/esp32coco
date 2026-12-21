@@ -28,7 +28,7 @@ static void set_pages(int first, int count, const uint8_t *rd, uint8_t *wr)
 static const uint8_t *slot_rom(uint32_t offset)
 {
     if (cart_rom) {
-        return cart_rom + offset % cart_size;
+        return cart_window(offset);
     }
     if (coco.cfg.disk_rom) {
         return coco.cfg.disk_rom + (offset & 0x1FFF);
@@ -64,7 +64,7 @@ static const uint8_t *cart_page(int slot)
 {
     uint32_t offset = (uint32_t)(((slot & 3) ^ 2) * 0x2000);
     if (cart_rom) {
-        return cart_rom + offset % cart_size;
+        return cart_window(offset);
     }
     if (coco.cfg.disk_rom) {
         return coco.cfg.disk_rom + (offset & 0x1FFF);

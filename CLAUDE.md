@@ -119,7 +119,13 @@ key (row * 8 + column: 1 A, 48 ENTER, 35 SPACE, 55 SHIFT), `K <n> 0|1`,
   22 pixels before the picture (XRoar's '86, unverified there).
 - `pia/pia.c`, `keyboard/keyboard.c` (matrix, typing queue), `joystick/`,
   `sound/sound.c` (DAC + single bit through the mux, averaged per half line,
-  DC blocker, ring in PSRAM), `cartridge/`, `cassette/`, `fdc/` (WD1793 +
+  DC blocker, ring in PSRAM), `cartridge/` (a Program Pak up to 32 KB; a
+  bigger image, in 16 KB steps up to 512 KB, a banked one, 2026-12-21:
+  Tandy's Super Program Paks, the Games Master Cartridge's banking, as
+  MAME's `coco_pak_banked`: the bank a byte written to $FF40, modulo the
+  image, 16 KB at $C000 through `cart_window()` for both machines' maps,
+  bank 0 at reset; `coco_cart_type()` names it on the web page,
+  `coco_cart_error()` says why a file was refused), `cassette/`, `fdc/` (WD1793 +
   DSKREG, JVC images; DMK read only, found by its header and size whatever
   the extension (archives call them .dsk): IDs from the track's pointer
   table, cut down at insert to double-density ones that point at an FE
@@ -242,6 +248,14 @@ key (row * 8 + column: 1 A, 48 ENTER, 35 SPACE, 55 SHIFT), `K <n> 0|1`,
   (6809 and 6309, from `68EMU.dsk`/`63EMU.DSK` and the VHD: mdir, dir,
   free, makdir) and the replays' pictures the same as before; their PCM
   within 3 samples. [The change](docs/cpu-interrupt-timing-2026-11-24.md)
+- **Banked Program Paks** (2026-12-21): `components/coco/host/bankedcart.py
+  test build/coco_host` (made paks: every 16 KB bank starts with the same
+  program, which writes 2 to $FF40 and copies the marker it then sees):
+  64 and 256 KB give bank 2's on the CoCo 2 and 3, a plain 16 KB pak bank
+  0's, a 39 KB file is refused (8 checks); `check-raster` (6) and
+  `check-dmk` as before. sdlcoco headless: the 64 KB pak from the command
+  line, the web status "Banked Program Pak (16 KB banks, $FF40)", the
+  marker through the debugger.
 - **Free disk space** (web page, `space/space.c`): floppies OS-9, then
   RS-DOS; the VHD OS-9; counted at insert, eject and after a flush. Host:
   FREE(0)/FREE(1) and NitrOS-9's `free`; Tab5 (2026-10-21): an OS-9
@@ -250,8 +264,10 @@ key (row * 8 + column: 1 A, 48 ENTER, 35 SPACE, 55 SHIFT), `K <n> 0|1`,
 
 ## Open items
 
-- Broader game coverage, commercial cartridges (bank-switched ones over 32 KB), Multi-Pak
-  (cartridge and disk controller together), DriveWire, RS-232.
+- Broader game coverage, Multi-Pak (cartridge and disk controller
+  together), DriveWire, RS-232. Banked paks tried with made images only
+  (no dumps of Tandy's), not on the boards; the GMC's SN76489 sound, the
+  Ramoth multicart and other banking schemes not emulated.
 - VDK floppies; DMK writes, single density and rotation timing (TODO.md);
   mid-line changes other than the GIME's palette.
 - A web page screenshot for the README (served from a local mock, as the

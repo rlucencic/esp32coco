@@ -175,7 +175,8 @@ void coco_joystick(int port, int x, int y, uint8_t buttons);
 
 /* ---- Media: not while coco_run_frame() runs ----
  *
- * Cartridge: a ROM image (.ROM .CCC .BIN, up to 32 KB) in the slot instead
+ * Cartridge: a ROM image (.ROM .CCC .BIN, up to 32 KB; bigger ones are
+ * banked Program Paks, 16 KB banks up to 512 KB) in the slot instead
  * of the disk controller; it starts by itself (the CART line) at the next
  * reset. Cassette: .CAS, played when the motor runs and the CoCo reads it,
  * recorded at the tape position when it writes (CSAVE). Floppies: .DSK
@@ -185,6 +186,8 @@ void coco_joystick(int port, int x, int y, uint8_t buttons);
 bool coco_cart_insert(const char *path);
 void coco_cart_eject(void);
 const char *coco_cart_path(void);       /* NULL when empty */
+const char *coco_cart_type(void);       /* "Program Pak", "Banked Program Pak ..."; NULL when empty */
+const char *coco_cart_error(void);      /* why coco_cart_insert() refused the file */
 bool coco_disk_controller(void);        /* the disk controller is in the slot */
 
 bool coco_cas_insert(const char *path);

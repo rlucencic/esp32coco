@@ -484,6 +484,7 @@ static bool insert(int drive, const char *path)
         return coco_cas_insert(path);
     case DRIVE_CART:
         if (!coco_cart_insert(path)) {
+            emu_set_message(coco_cart_error());
             return false;
         }
         restart_if_started();
@@ -893,7 +894,7 @@ static void status(emu_json_t *j, int section)
              m.cas_recording ? ", recording" : m.cas_motor ? ", playing" : "");
     emu_json_drive(j, drive_names[DRIVE_CAS], disks_name(DRIVE_CAS), coco_cas_write_protected(), m.cas_motor, 0, 0,
                    disks_name(DRIVE_CAS) ? text : NULL);
-    emu_json_drive(j, drive_names[DRIVE_CART], disks_name(DRIVE_CART), true, false, 0, 0, NULL);
+    emu_json_drive(j, drive_names[DRIVE_CART], disks_name(DRIVE_CART), true, false, 0, 0, coco_cart_type());
 }
 
 /* ---- Console ---- */

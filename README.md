@@ -95,6 +95,11 @@ noise when you choose to hear it)
 - **Cartridges**: `.ROM`, `.CCC` and `.BIN` images up to 32 KB that start by
   themselves, as the real ones do through the CART line; or, in the same
   slot, the **disk controller** with Disk BASIC
+- **Banked Program Paks**: bigger images (in 16 KB steps, up to 512 KB) are
+  Tandy's Super Program Paks: 16 KB banks at $C000, switched by writing the
+  bank to $FF40 (the Games Master Cartridge's games switch the same way;
+  its sound chip isn't emulated). The drive's status says which kind it
+  found; an image of another size is refused with the reason
 - **Cassette**: `.CAS` tapes play into the cassette input as the tones they
   were (CLOAD and CLOADM read them as from a real tape), and **CSAVE** records
   onto them; fast loading runs the CoCo several times faster while the tape

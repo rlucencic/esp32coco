@@ -78,6 +78,8 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
         case 0xFF50:
             if (in_disk_controller()) {
                 fdc_write(a, v);
+            } else if (cart_rom) {
+                cart_scs_write(a, v);
             }
             return;
         case 0xFF80:
@@ -98,6 +100,8 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
     case 0xFF40:
         if (in_disk_controller()) {
             fdc_write(a, v);
+        } else if (cart_rom) {
+            cart_scs_write(a, v);
         }
         return;
     case 0xFF80:
