@@ -47,6 +47,7 @@ uint8_t COCO_HOT io_read(uint16_t a)
         case 0xFF20: return pia_read(1, a & 3);
         case 0xFF40:
         case 0xFF50: return mpi_scs_disk() ? fdc_read(a) : cpu_floating_bus();
+        case 0xFF60: return (a >= 0xFF68 && a <= 0xFF6B) ? rs232_read(a) : cpu_floating_bus();
         case 0xFF70: return (a == 0xFF7F && coco.cfg.mpi) ? mpi_read() : cpu_floating_bus();
         case 0xFF80: return a <= 0xFF86 ? vhd_read(a) : cpu_floating_bus();
         case 0xFF90:
@@ -59,7 +60,9 @@ uint8_t COCO_HOT io_read(uint16_t a)
     case 0xFF00: return pia_read(0, a & 3);
     case 0xFF20: return pia_read(1, a & 3);
     case 0xFF40: return mpi_scs_disk() ? fdc_read(a) : cpu_floating_bus();
-    case 0xFF60: return (a == 0xFF7F && coco.cfg.mpi) ? mpi_read() : cpu_floating_bus();
+    case 0xFF60:
+        if (a >= 0xFF68 && a <= 0xFF6B) return rs232_read(a);
+        return (a == 0xFF7F && coco.cfg.mpi) ? mpi_read() : cpu_floating_bus();
     case 0xFF80: return a <= 0xFF86 ? vhd_read(a) : cpu_floating_bus();
     default: return cpu_floating_bus();
     }
@@ -77,6 +80,11 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
                 fdc_write(a, v);
             } else if (mpi_scs_cart()) {
                 cart_scs_write(a, v);
+            }
+            return;
+        case 0xFF60:
+            if (a >= 0xFF68 && a <= 0xFF6B) {
+                rs232_write(a, v);
             }
             return;
         case 0xFF70:
@@ -109,7 +117,9 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
         }
         return;
     case 0xFF60:
-        if (a == 0xFF7A || a == 0xFF7B) {
+        if (a >= 0xFF68 && a <= 0xFF6B) {
+            rs232_write(a, v);
+        } else if (a == 0xFF7A || a == 0xFF7B) {
             sound_orch90_write(a, v);
         } else if (a == 0xFF7F && coco.cfg.mpi) {
             mpi_write(v);

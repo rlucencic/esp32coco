@@ -293,6 +293,7 @@ static void warm_reset_now(void)
     fdc_reset();
     vhd_reset();
     cart_reset();
+    rs232_reset();
     memory_map();
     coco.tick_base = coco_now();
     coco.cycle_base = coco.cpu.cycles;
@@ -313,6 +314,76 @@ static void COCO_HOT one_frame(void)
         coco.line_tick += LINE_TICKS;
     }
     coco.frames++;
+}
+
+/* ---- Deluxe RS-232 Pak: MOS 6551 ACIA at $FF68-$FF6B ---- */
+
+#define RS232_RX_SIZE   256
+static struct {
+    uint8_t cmd, ctrl;
+    uint8_t rx[RS232_RX_SIZE];
+    volatile uint32_t head, tail;
+} s_rs232;
+
+void rs232_reset(void)
+{
+    s_rs232.cmd = 0x02;                 /* IRQ disabled, DTR inactive */
+    s_rs232.ctrl = 0x00;
+    s_rs232.head = s_rs232.tail = 0;
+}
+
+void coco_serial_receive(uint8_t byte)
+{
+    uint32_t head = s_rs232.head;
+    if (head - __atomic_load_n(&s_rs232.tail, __ATOMIC_ACQUIRE) < RS232_RX_SIZE) {
+        s_rs232.rx[head & (RS232_RX_SIZE - 1)] = byte;
+        __atomic_store_n(&s_rs232.head, head + 1, __ATOMIC_RELEASE);
+    }
+}
+
+uint8_t rs232_read(uint16_t a)
+{
+    switch (a & 3) {
+    case 0: {                           /* $FF68: RX data */
+        uint32_t tail = s_rs232.tail;
+        uint32_t head = __atomic_load_n(&s_rs232.head, __ATOMIC_ACQUIRE);
+        if (tail == head) {
+            return 0;
+        }
+        uint8_t b = s_rs232.rx[tail & (RS232_RX_SIZE - 1)];
+        __atomic_store_n(&s_rs232.tail, tail + 1, __ATOMIC_RELEASE);
+        return b;
+    }
+    case 1: {                           /* $FF69: status (bit 4 TDRE, bit 3 RDRF) */
+        uint32_t tail = s_rs232.tail;
+        uint32_t head = __atomic_load_n(&s_rs232.head, __ATOMIC_ACQUIRE);
+        return (uint8_t)(0x10 | (tail != head ? 0x08 : 0x00));
+    }
+    case 2:                             /* $FF6A: command */
+        return s_rs232.cmd;
+    default:                            /* $FF6B: control */
+        return s_rs232.ctrl;
+    }
+}
+
+void rs232_write(uint16_t a, uint8_t v)
+{
+    switch (a & 3) {
+    case 0:                             /* $FF68: TX data */
+        if (coco.cfg.serial_tx) {
+            coco.cfg.serial_tx(v);
+        }
+        break;
+    case 1:                             /* $FF69: programmed reset */
+        s_rs232.cmd = (s_rs232.cmd & 0xE0) | 0x02;
+        break;
+    case 2:                             /* $FF6A: command */
+        s_rs232.cmd = v;
+        break;
+    default:                            /* $FF6B: control */
+        s_rs232.ctrl = v;
+        break;
+    }
 }
 
 static int s_tape_speed = 1;

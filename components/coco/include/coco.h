@@ -79,6 +79,7 @@ typedef struct {
     const uint8_t *disk_rom;    /* Disk BASIC 1.0 or 1.1, 8 KB (NULL: no disk controller) */
     uint8_t *frame;             /* COCO_SCREEN_WIDTH x COCO_SCREEN_HEIGHT colour numbers */
     bool mpi;                   /* Multi-Pak Interface ($FF7F): slot 3 disk, slot 2 cartridge */
+    void (*serial_tx)(uint8_t byte); /* optional RS-232 Pak (6551 ACIA at $FF68-$FF6B) TX */
 } coco_config_t;
 
 typedef struct {
@@ -248,3 +249,6 @@ void coco_media_flush(void);
  * extra frames are silent
  */
 void coco_set_tape_speed(int factor);
+
+/* Feed a received byte into the Deluxe RS-232 Pak (6551 ACIA at $FF68-$FF6B) */
+void coco_serial_receive(uint8_t byte);

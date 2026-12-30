@@ -295,6 +295,9 @@ bool mpi_cts_cart(void);
 bool mpi_cts_disk(void);
 bool mpi_scs_cart(void);
 bool mpi_scs_disk(void);
+uint8_t rs232_read(uint16_t a);
+void rs232_write(uint16_t a, uint8_t v);
+void rs232_reset(void);
 
 /* ---- fdc/fdc.c: the disk controller (WD1793 at $FF48, DSKREG $FF40) ---- */
 
