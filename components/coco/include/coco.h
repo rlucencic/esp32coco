@@ -78,6 +78,7 @@ typedef struct {
     const uint8_t *coco3_rom;   /* CoCo 3: its 32 KB ROM */
     const uint8_t *disk_rom;    /* Disk BASIC 1.0 or 1.1, 8 KB (NULL: no disk controller) */
     uint8_t *frame;             /* COCO_SCREEN_WIDTH x COCO_SCREEN_HEIGHT colour numbers */
+    bool mpi;                   /* Multi-Pak Interface ($FF7F): slot 3 disk, slot 2 cartridge */
 } coco_config_t;
 
 typedef struct {

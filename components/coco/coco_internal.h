@@ -289,6 +289,12 @@ const uint8_t *cart_window(uint32_t offset);
 void cart_scs_write(uint16_t a, uint8_t v);
 void cart_reset(void);
 void cart_line(void);                   /* the CART line, once a line */
+uint8_t mpi_read(void);
+void mpi_write(uint8_t v);
+bool mpi_cts_cart(void);
+bool mpi_cts_disk(void);
+bool mpi_scs_cart(void);
+bool mpi_scs_disk(void);
 
 /* ---- fdc/fdc.c: the disk controller (WD1793 at $FF48, DSKREG $FF40) ---- */
 

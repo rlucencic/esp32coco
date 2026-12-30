@@ -36,11 +36,6 @@ uint8_t cpu_floating_bus(void)
     return no_offset ? memory_peek(c->pc) : vector_byte(0xFFFF);
 }
 
-static bool in_disk_controller(void)
-{
-    return coco.cfg.disk_rom && !cart_rom;
-}
-
 uint8_t COCO_HOT io_read(uint16_t a)
 {
     if (a >= 0xFFE0) {
@@ -51,7 +46,8 @@ uint8_t COCO_HOT io_read(uint16_t a)
         case 0xFF00: return pia_read(0, a & 3);
         case 0xFF20: return pia_read(1, a & 3);
         case 0xFF40:
-        case 0xFF50: return in_disk_controller() ? fdc_read(a) : cpu_floating_bus();
+        case 0xFF50: return mpi_scs_disk() ? fdc_read(a) : cpu_floating_bus();
+        case 0xFF70: return (a == 0xFF7F && coco.cfg.mpi) ? mpi_read() : cpu_floating_bus();
         case 0xFF80: return a <= 0xFF86 ? vhd_read(a) : cpu_floating_bus();
         case 0xFF90:
         case 0xFFA0:
@@ -62,7 +58,8 @@ uint8_t COCO_HOT io_read(uint16_t a)
     switch (a & 0xFFE0) {
     case 0xFF00: return pia_read(0, a & 3);
     case 0xFF20: return pia_read(1, a & 3);
-    case 0xFF40: return in_disk_controller() ? fdc_read(a) : cpu_floating_bus();
+    case 0xFF40: return mpi_scs_disk() ? fdc_read(a) : cpu_floating_bus();
+    case 0xFF60: return (a == 0xFF7F && coco.cfg.mpi) ? mpi_read() : cpu_floating_bus();
     case 0xFF80: return a <= 0xFF86 ? vhd_read(a) : cpu_floating_bus();
     default: return cpu_floating_bus();
     }
@@ -76,15 +73,17 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
         case 0xFF20: pia_write(1, a & 3, v); return;
         case 0xFF40:
         case 0xFF50:
-            if (in_disk_controller()) {
+            if (mpi_scs_disk()) {
                 fdc_write(a, v);
-            } else if (cart_rom) {
+            } else if (mpi_scs_cart()) {
                 cart_scs_write(a, v);
             }
             return;
         case 0xFF70:
             if (a == 0xFF7A || a == 0xFF7B) {
                 sound_orch90_write(a, v);
+            } else if (a == 0xFF7F && coco.cfg.mpi) {
+                mpi_write(v);
             }
             return;
         case 0xFF80:
@@ -103,15 +102,17 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
     case 0xFF00: pia_write(0, a & 3, v); return;
     case 0xFF20: pia_write(1, a & 3, v); return;
     case 0xFF40:
-        if (in_disk_controller()) {
+        if (mpi_scs_disk()) {
             fdc_write(a, v);
-        } else if (cart_rom) {
+        } else if (mpi_scs_cart()) {
             cart_scs_write(a, v);
         }
         return;
     case 0xFF60:
         if (a == 0xFF7A || a == 0xFF7B) {
             sound_orch90_write(a, v);
+        } else if (a == 0xFF7F && coco.cfg.mpi) {
+            mpi_write(v);
         }
         return;
     case 0xFF80:

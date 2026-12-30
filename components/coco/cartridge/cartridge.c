@@ -26,6 +26,7 @@ const uint8_t *cart_rom;
 uint32_t cart_size;
 bool cart_banked;
 static uint8_t s_bank;
+static uint8_t s_mpi = 0x33;            /* MPI $FF7F: bits 0-1 CTS, bits 4-5 SCS (3 = disk, 2 = cart) */
 static uint8_t *s_buffer;
 static char s_path[256];
 static bool s_level;
@@ -34,10 +35,52 @@ static char s_error[96];
 void cart_reset(void)
 {
     s_level = false;
+    bool remap = false;
+    if (s_mpi != 0x33) {
+        s_mpi = 0x33;
+        remap = true;
+    }
     if (cart_banked && s_bank) {
         s_bank = 0;
+        remap = true;
+    }
+    if (remap) {
         memory_map();
     }
+}
+
+uint8_t mpi_read(void)
+{
+    return s_mpi & 0x33;
+}
+
+void mpi_write(uint8_t v)
+{
+    v &= 0x33;
+    if (v != s_mpi) {
+        s_mpi = v;
+        memory_map();
+    }
+}
+
+bool mpi_cts_cart(void)
+{
+    return cart_rom != NULL && (!coco.cfg.mpi || (s_mpi & 3) == 2);
+}
+
+bool mpi_cts_disk(void)
+{
+    return coco.cfg.disk_rom != NULL && (coco.cfg.mpi ? (s_mpi & 3) == 3 : cart_rom == NULL);
+}
+
+bool mpi_scs_cart(void)
+{
+    return cart_rom != NULL && (!coco.cfg.mpi || ((s_mpi >> 4) & 3) == 2);
+}
+
+bool mpi_scs_disk(void)
+{
+    return coco.cfg.disk_rom != NULL && (coco.cfg.mpi ? ((s_mpi >> 4) & 3) == 3 : cart_rom == NULL);
 }
 
 /* The slot's ROM at offset (from $C000; the CoCo 3's 32 KB mode from $8000) */
@@ -70,7 +113,7 @@ const char *coco_cart_error(void)
 
 void cart_line(void)
 {
-    if (!cart_rom) {
+    if (!mpi_cts_cart()) {
         return;
     }
     s_level = !s_level;
@@ -147,5 +190,5 @@ const char *coco_cart_path(void)
 
 bool coco_disk_controller(void)
 {
-    return coco.cfg.disk_rom && !cart_rom;
+    return coco.cfg.disk_rom && (coco.cfg.mpi || !cart_rom);
 }

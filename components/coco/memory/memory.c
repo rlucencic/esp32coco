@@ -27,10 +27,10 @@ static void set_pages(int first, int count, const uint8_t *rd, uint8_t *wr)
 /* The slot's ROM at $C000-$FEFF (CoCo 2) */
 static const uint8_t *slot_rom(uint32_t offset)
 {
-    if (cart_rom) {
+    if (mpi_cts_cart()) {
         return cart_window(offset);
     }
-    if (coco.cfg.disk_rom) {
+    if (mpi_cts_disk()) {
         return coco.cfg.disk_rom + (offset & 0x1FFF);
     }
     return NULL;
@@ -63,10 +63,10 @@ static void map_coco2(void)
 static const uint8_t *cart_page(int slot)
 {
     uint32_t offset = (uint32_t)(((slot & 3) ^ 2) * 0x2000);
-    if (cart_rom) {
+    if (mpi_cts_cart()) {
         return cart_window(offset);
     }
-    if (coco.cfg.disk_rom) {
+    if (mpi_cts_disk()) {
         return coco.cfg.disk_rom + (offset & 0x1FFF);
     }
     return NULL;
