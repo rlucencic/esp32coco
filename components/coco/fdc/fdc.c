@@ -234,6 +234,41 @@ static bool dmk_geometry(drive_t *d)
     return true;
 }
 
+/* VDK (Dragon / CoCo virtual disk): 12+ byte header starting with "dk",
+ * header length (LE16), version, compat, source, rev, tracks, sides, flags
+ * (bit 0: write-protected), compression (0: uncompressed); then raw
+ * 256-byte sectors (18 per track, interleaved sides).
+ */
+static bool vdk_geometry(drive_t *d)
+{
+    if (d->size < 12 || d->data[0] != 'd' || d->data[1] != 'k') {
+        return false;
+    }
+    unsigned hdr = le16(d->data + 2);
+    unsigned tracks = d->data[8];
+    unsigned sides = d->data[9];
+    uint8_t flags = d->data[10];
+    uint8_t comp = d->data[11];
+    if (hdr < 12 || hdr >= d->size || !tracks || tracks > MAX_TRACKS ||
+        (sides != 1 && sides != 2) || comp != 0) {
+        return false;
+    }
+    uint32_t body = d->size - hdr;
+    if (body < tracks * sides * 18u * 256u) {
+        return false;
+    }
+    d->header = hdr;
+    d->tracks = (int)tracks;
+    d->sides = (int)sides;
+    d->spt = 18;
+    d->ssize = 256;
+    d->first = 1;
+    if (flags & 1) {
+        d->read_only = true;
+    }
+    return true;
+}
+
 bool coco_disk_insert(int drive, const char *path)
 {
     if (drive < 0 || drive >= COCO_DRIVES) {
@@ -273,18 +308,23 @@ bool coco_disk_insert(int drive, const char *path)
     }
     d->size = (uint32_t)size;
     d->read_only = ro;
+    const char *kind = "JVC";
     if (dmk_geometry(d)) {
         ro = true;                      /* sets read_only */
+        kind = "DMK";
     } else if (dmk_name) {
         coco_disk_eject(drive);
         return false;
+    } else if (vdk_geometry(d)) {
+        ro = d->read_only;
+        kind = "VDK";
     } else {
         geometry(d);
     }
     snprintf(d->path, sizeof(d->path), "%s", path);
     memset(d->dirty, 0, sizeof(d->dirty));
     d->any_dirty = false;
-    COCO_LOG("drive %d: %s, %s, %d tracks, %d side%s%s", drive, path, d->dmk_track_size ? "DMK" : "JVC",
+    COCO_LOG("drive %d: %s, %s, %d tracks, %d side%s%s", drive, path, kind,
              d->tracks, d->sides, d->sides > 1 ? "s" : "", ro ? ", read only" : "");
     space_update(drive);
     return true;
