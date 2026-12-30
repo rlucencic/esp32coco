@@ -82,6 +82,11 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
                 cart_scs_write(a, v);
             }
             return;
+        case 0xFF70:
+            if (a == 0xFF7A || a == 0xFF7B) {
+                sound_orch90_write(a, v);
+            }
+            return;
         case 0xFF80:
             if (a <= 0xFF86) {
                 vhd_write(a, v);
@@ -102,6 +107,11 @@ void COCO_HOT io_write(uint16_t a, uint8_t v)
             fdc_write(a, v);
         } else if (cart_rom) {
             cart_scs_write(a, v);
+        }
+        return;
+    case 0xFF60:
+        if (a == 0xFF7A || a == 0xFF7B) {
+            sound_orch90_write(a, v);
         }
         return;
     case 0xFF80:

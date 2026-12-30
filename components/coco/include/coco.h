@@ -114,6 +114,7 @@ typedef struct {
     bool sound_on;              /* SNDEN (PIA1 CB2) */
     uint8_t mux;                /* the source (PIA0 CA2, CB2): 0 the DAC, 1 the cassette, 2 the cartridge, 3 none */
     bool single_bit;            /* PIA1 PB1, an output, high */
+    bool orch90;                /* Orchestra-90 stereo DACs ($FF7A/$FF7B) written */
     uint16_t hz;                /* the sound played over the last ~65 ms: its pitch (0: none) */
     uint8_t loudness;           /* and its loudness, 0-100 */
 } coco_chips_t;
@@ -131,7 +132,7 @@ uint32_t coco_screen_signature(void);
 /* RGB565 of the colour numbers (COCO_COLOURS entries) */
 const uint16_t *coco_palette(void);
 
-/* ---- Sound: 16-bit stereo, the same in both channels ---- */
+/* ---- Sound: 16-bit stereo (Orchestra-90 stereo DACs + CoCo mono mixed) ---- */
 
 void coco_audio_enable(bool enable);
 int coco_audio_render(int16_t *dst, int frames);
